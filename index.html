@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<meta http-equiv="Content-Security-Policy" content="default-src * 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; media-src * blob: data:; img-src * data: blob:; connect-src *;">
 <title>YASSIPTV</title>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@latest/dist/hls.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
@@ -178,53 +177,6 @@ input.fi::placeholder{color:#333}
 
 /* CONTENT */
 .content{flex:1;display:flex;flex-direction:column;overflow:hidden}
-
-/* ── CERCLES CATÉGORIES (style FOX TV) ── */
-.cat-circles-bar{
-  flex-shrink:0;padding:18px 16px 14px;
-  display:flex;gap:20px;overflow-x:auto;align-items:flex-end;
-  scrollbar-width:none;background:transparent;
-  border-bottom:1px solid var(--border)}
-.cat-circles-bar::-webkit-scrollbar{display:none}
-
-.cat-circle-wrap{display:flex;flex-direction:column;align-items:center;
-  gap:8px;cursor:pointer;flex-shrink:0;transition:transform .25s}
-.cat-circle-wrap:hover{transform:translateY(-4px)}
-
-.cat-circle{
-  border-radius:50%;overflow:hidden;position:relative;
-  border:3px solid transparent;transition:all .3s;
-  box-shadow:0 4px 16px #00000066}
-.cat-circle-wrap:hover .cat-circle{box-shadow:0 8px 28px #00000088}
-.cat-circle-wrap.on .cat-circle{
-  border-color:#fff;
-  box-shadow:0 0 0 3px var(--accent), 0 8px 30px #e8a02055}
-
-/* Taille normale */
-.cat-circle{width:80px;height:80px}
-/* Sélectionnée = plus grande (comme FOX TV) */
-.cat-circle-wrap.on .cat-circle{width:110px;height:110px}
-
-.cat-circle img{width:100%;height:100%;object-fit:cover;display:block}
-.cat-circle .cat-no-img{
-  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
-  font-size:30px;background:linear-gradient(135deg,#1a1c28,#0e0f18)}
-.cat-circle-wrap.on .cat-circle .cat-no-img{font-size:40px}
-
-.cat-circle-lbl{
-  color:#888;font-size:11px;font-weight:700;letter-spacing:.5px;
-  text-transform:uppercase;font-family:'Rajdhani',sans-serif;
-  text-align:center;max-width:90px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;transition:color .25s}
-.cat-circle-wrap.on .cat-circle-lbl{color:#fff;font-size:12px}
-
-/* Mobile : cercles un peu plus petits */
-@media(max-width:768px){
-  .cat-circle{width:65px;height:65px}
-  .cat-circle-wrap.on .cat-circle{width:88px;height:88px}
-  .cat-circles-bar{padding:12px 10px 10px;gap:14px}
-  .cat-circle-lbl{font-size:10px;max-width:70px}
-}
 .content-top{padding:12px 16px 10px;display:flex;align-items:center;gap:10px;
   border-bottom:1px solid var(--border);flex-shrink:0}
 .content-title{font-family:'Exo 2',sans-serif;font-size:18px;font-weight:700;color:#fff}
@@ -670,9 +622,9 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
         </button>
       </div>
       <div class="login-note">
-        💡 <strong style="color:#e8a020">YASSIPTV</strong> — Votre application de streaming IPTV<br>
-        Serveur : <span style="color:#e8a020">globone.xyz</span><br>
-        Contactez votre revendeur pour vos identifiants.
+        💡 <strong style="color:#e8a020">Important :</strong> Téléchargez ce fichier et ouvrez-le dans
+        <strong style="color:#fff">Google Chrome</strong> directement sur votre PC pour qu'il fonctionne.
+        <br>Serveur : <span style="color:#e8a020">globone.xyz</span>
       </div>
     </div>
   </div>
@@ -751,9 +703,6 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 
     <!-- CONTENT -->
     <div class="content">
-      <!-- BARRE CERCLES CATÉGORIES -->
-      <div class="cat-circles-bar" id="cat-circles"></div>
-
       <div class="content-top">
         <span class="content-title" id="ct-title">Chaînes Live</span>
         <span class="content-count" id="ct-count"></span>
@@ -913,33 +862,12 @@ const S = { curUrl:'',
 // ══════════════════════════════════════════
 // FETCH
 // ══════════════════════════════════════════
-// Dans APK Android, http:// est bloqué → on passe par des proxies HTTPS
-const PROXIES = [
-  u => 'https://corsproxy.io/?' + encodeURIComponent(u),
-  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
-  u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
-  u => 'https://thingproxy.freeboard.io/fetch/' + u,
-  u => 'https://proxy.cors.sh/' + u,
-  u => u, // direct en dernier
-];
-
 async function go(url){
-  let lastErr;
-  for(const proxy of PROXIES){
-    try{
-      const pu = proxy(url);
-      const r = await fetch(pu, {
-        signal: AbortSignal.timeout(10000),
-        mode: 'cors',
-        headers: {'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}
-      });
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      const t = await r.text();
-      if(!t||!t.trim()) throw new Error('Réponse vide');
-      return JSON.parse(t);
-    } catch(e){ lastErr=e; continue; }
-  }
-  throw lastErr || new Error('Connexion impossible');
+  const r = await fetch(url,{signal:AbortSignal.timeout(12000)});
+  if(!r.ok) throw new Error('Serveur HTTP '+r.status);
+  const t = await r.text();
+  if(!t||!t.trim()) throw new Error('Réponse vide');
+  return JSON.parse(t);
 }
 
 // ══════════════════════════════════════════
@@ -1037,8 +965,8 @@ async function doLogin(){
     loadCats();
   }catch(e){
     let msg=e.message||'Erreur';
-    if(msg.includes('fetch')||msg.includes('Network')||msg.includes('abort')||msg.includes('timeout')||msg.includes('Failed')||msg.includes('impossible'))
-      msg='Connexion impossible — vérifiez votre connexion internet et réessayez';
+    if(msg.includes('fetch')||msg.includes('Network')||msg.includes('abort')||msg.includes('timeout')||msg.includes('Failed'))
+      msg='Serveur inaccessible — ouvrez ce fichier .html dans Chrome sur votre PC';
     notif('❌ '+msg,'err');
   }finally{
     btn.disabled=false;
@@ -1096,85 +1024,16 @@ async function loadCats(){
   loadStreams();
 }
 
-// Images par mots-clé dans le nom de catégorie
-function getCatImage(name){
-  const n = name.toLowerCase();
-  if(n.includes('sport'))   return 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&q=80';
-  if(n.includes('foot')||n.includes('soccer')) return 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=200&q=80';
-  if(n.includes('maghreb')||n.includes('maroc')||n.includes('algér')||n.includes('tunisie')) return 'https://images.unsplash.com/photo-1539037116277-4db20889f2d4?w=200&q=80';
-  if(n.includes('khalij')||n.includes('gulf')||n.includes('arab')) return 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=200&q=80';
-  if(n.includes('france')||n.includes('fr |')||n.includes('| fr')) return 'https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=200&q=80';
-  if(n.includes('enfant')||n.includes('kids')||n.includes('cartoon')) return 'https://images.unsplash.com/photo-1535572290543-960a8046f5af?w=200&q=80';
-  if(n.includes('film')||n.includes('cine')||n.includes('movie')) return 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=200&q=80';
-  if(n.includes('music')||n.includes('musique')) return 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=200&q=80';
-  if(n.includes('news')||n.includes('info')||n.includes('actual')) return 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=200&q=80';
-  if(n.includes('turkey')||n.includes('turk')||n.includes('turc')) return 'https://images.unsplash.com/photo-1527838832700-5059252407fa?w=200&q=80';
-  if(n.includes('india')||n.includes('bollywood')) return 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=200&q=80';
-  if(n.includes('uk')||n.includes('english')||n.includes('british')) return 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=200&q=80';
-  if(n.includes('usa')||n.includes('us |')||n.includes('american')) return 'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?w=200&q=80';
-  if(n.includes('docu')||n.includes('nature')||n.includes('geo')) return 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=200&q=80';
-  if(n.includes('series')||n.includes('série')) return 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=200&q=80';
-  if(n.includes('4k')||n.includes('uhd')) return 'https://images.unsplash.com/photo-1593508512255-86ab42a8e620?w=200&q=80';
-  if(n.includes('religion')||n.includes('islam')||n.includes('quran')) return 'https://images.unsplash.com/photo-1585036156171-384164a8c675?w=200&q=80';
-  return null; // Pas d'image → emoji
-}
-
-function getCatEmoji(name){
-  const n=name.toLowerCase();
-  if(n.includes('sport')||n.includes('foot')) return '⚽';
-  if(n.includes('maghreb')||n.includes('maroc')) return '🇲🇦';
-  if(n.includes('khalij')||n.includes('gulf')) return '🏙️';
-  if(n.includes('arab')) return '📺';
-  if(n.includes('france')) return '🇫🇷';
-  if(n.includes('kids')||n.includes('enfant')) return '🎠';
-  if(n.includes('film')||n.includes('cine')) return '🎬';
-  if(n.includes('music')) return '🎵';
-  if(n.includes('news')||n.includes('info')) return '📰';
-  if(n.includes('4k')||n.includes('uhd')) return '🎯';
-  if(n.includes('docu')) return '🌍';
-  return '📡';
-}
-
 function renderCats(){
-  const {cats,cat}=S;
-
-  // ── Sidebar (desktop) ──
-  const icon=S.tab==='live'?'📺':S.tab==='vod'?'🎬':'📽';
-  let sb=`<button class="sb-btn ${!cat?'on':''}" onclick="selCat(null)"><span class="sb-icon">🌐</span>Tout</button>`;
-  cats.forEach(ct=>{
-    sb+=`<button class="sb-btn ${cat===ct.category_id?'on':''}" onclick="selCat('${ct.category_id}')" title="${esc(ct.category_name)}">
-      <span class="sb-icon">${icon}</span>${esc(ct.category_name)}
+  const {cats,cat,tab}=S;
+  const icon=tab==='live'?'📺':tab==='vod'?'🎬':'📽';
+  let h=`<button class="sb-btn ${!cat?'on':''}" onclick="selCat(null)"><span class="sb-icon">🌐</span>Tout</button>`;
+  cats.forEach(c=>{
+    h+=`<button class="sb-btn ${cat===c.category_id?'on':''}" onclick="selCat('${c.category_id}')" title="${esc(c.category_name)}">
+      <span class="sb-icon">${icon}</span>${esc(c.category_name)}
     </button>`;
   });
-  E('sb-cats').innerHTML=sb;
-
-  // ── Cercles (dans content) ──
-  const allCats = [{category_id:null, category_name:'Tout', _img:null, _emoji:'🌐'}, ...cats.map(ct=>({
-    ...ct,
-    _img: getCatImage(ct.category_name),
-    _emoji: getCatEmoji(ct.category_name)
-  }))];
-
-  let circles = allCats.map(ct=>{
-    const isOn = cat === ct.category_id;
-    const id = ct.category_id===null ? 'null' : ct.category_id;
-    const imgHtml = ct._img
-      ? `<img src="${ct._img}" alt="" onerror="this.style.display='none'">`
-      : `<div class="cat-no-img">${ct._emoji||'📡'}</div>`;
-    return `
-    <div class="cat-circle-wrap ${isOn?'on':''}" onclick="selCat(${ct.category_id===null?'null':"'"+ct.category_id+"'"})">
-      <div class="cat-circle">${imgHtml}</div>
-      <span class="cat-circle-lbl">${esc(ct.category_name)}</span>
-    </div>`;
-  }).join('');
-  const circlesEl = E('cat-circles');
-  if(circlesEl) circlesEl.innerHTML = circles;
-
-  // Scroll vers le cercle actif
-  setTimeout(()=>{
-    const active = document.querySelector('.cat-circle-wrap.on');
-    if(active) active.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
-  }, 100);
+  E('sb-cats').innerHTML=h;
 }
 
 function selCat(id){S.cat=id;renderCats();loadStreams();}
@@ -1285,7 +1144,6 @@ function renderGrid(){
 // ══════════════════════════════════════════
 function renderFavs(){
   E('sb-cats').innerHTML='<div style="color:#444;font-size:12px;padding:8px 10px">Vos contenus favoris<br>de tous les onglets</div>';
-  if(E('cat-circles')) E('cat-circles').innerHTML='';
   S.filtered=S.streams.filter(s=>S.favs.includes(String(s.stream_id||s.id)));
   E('ct-count').textContent=S.filtered.length+' favoris';
   renderGrid();
@@ -1313,7 +1171,6 @@ function favPlayer(){
 // ══════════════════════════════════════════
 async function renderEPG(){
   E('sb-cats').innerHTML='';
-  if(E('cat-circles')) E('cat-circles').innerHTML='';
   E('grid').className='';
   E('grid').innerHTML='<div style="color:#555;padding:16px">Chargement du guide…</div>';
   // Reuse live streams for EPG display
